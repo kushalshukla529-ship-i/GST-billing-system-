@@ -1,0 +1,580 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+import os 
+
+records = []  # global variables 
+record_id_counter = 1  # global variables
+invoice_number_counter = 1001  # global variables
+
+
+def display_title():
+    print("\n" + "=" * 70)
+    print("_____________________||GST HANDLING SYSTEM||_______________________")
+    print("=" * 70)
+    print("              Goods and Services Tax Management")
+    print("=" * 70)
+
+
+def calculate_gst(quantity, price, gst_rate):
+    taxable_value = quantity * price
+    total_gst = taxable_value * gst_rate / 100
+    # Assuming an intra-state transaction
+    cgst = total_gst / 2
+    sgst = total_gst / 2
+    grand_total = taxable_value + total_gst
+    return taxable_value, cgst, sgst, total_gst, grand_total
+
+
+def load_from_csv():
+    global records, record_id_counter, invoice_number_counter
+    records = []
+
+    try:
+        df = pd.read_csv("GST_Records_Updated.csv")
+
+        if len(df) > 10:
+            print("\nOnly the first 10 records from the CSV file will be imported.")
+
+        count = 0
+        highest_invoice = 1000
+
+        for index, row in df.iterrows():
+            if count == 10:
+                break
+
+            invoice_no = int(row["Invoice_No"])
+            customer_name = str(row["Customer_Name"])
+            item_name = str(row["Item_Name"])
+            quantity = int(row["Quantity"])
+            price = float(row["Price"])
+            gst_rate = float(row["GST_Rate"])
+
+            taxable_value, cgst, sgst, total_gst, grand_total = calculate_gst(quantity, price, gst_rate)
+
+            record = {
+                "Record_ID": count + 1, "Invoice_No": invoice_no,
+                "Customer_Name": customer_name, "Item_Name": item_name,
+                "Quantity": quantity, "Price": price, "GST_Rate": gst_rate,
+                "Taxable_Value": taxable_value, "CGST": cgst, "SGST": sgst,
+                "Total_GST": total_gst, "Grand_Total": grand_total
+            }
+            records.append(record)
+
+            if invoice_no > highest_invoice:
+                highest_invoice = invoice_no
+            count += 1
+
+        record_id_counter = len(records) + 1
+        invoice_number_counter = highest_invoice + 1
+
+        print("\nCSV file loaded successfully.")
+    
+        print("Number of existing records imported:", len(records))
+
+    except FileNotFoundError:
+        print("\nCSV file 'GST_Records_Updated.csv' not found. Starting with an empty record list.")
+    except Exception as e:
+        print("\nError reading CSV file:", e)
+
+
+def display_one_record(record):
+    print("\n------------------------------------------------------------")
+    print("Record ID       :", record["Record_ID"])
+    print("Invoice Number  :", record["Invoice_No"])
+    print("Customer Name   :", record["Customer_Name"])
+    print("Item Name       :", record["Item_Name"])
+    print("Quantity        :", record["Quantity"])
+    print("Price per Item  :", record["Price"])
+    print("GST Rate        :", record["GST_Rate"], "%")
+    print("Taxable Value   :", round(record["Taxable_Value"], 2))
+    print("CGST            :", round(record["CGST"], 2))
+    print("SGST            :", round(record["SGST"], 2))
+    print("Total GST       :", round(record["Total_GST"], 2))
+    print("Grand Total     :", round(record["Grand_Total"], 2))
+    print("------------------------------------------------------------")
+
+
+def add_record():
+    global record_id_counter, invoice_number_counter
+
+    print("\n" + "=" * 60)
+    print("                     ADD RECORD")
+    print("=" * 60)
+
+    customer_name = input("Enter customer name: ")
+    item_name = input("Enter item name: ")
+    quantity = int(input("Enter quantity: "))
+    price = float(input("Enter price per item: "))
+    gst_rate = float(input("Enter GST rate (%): "))
+
+    taxable_value, cgst, sgst, total_gst, grand_total = calculate_gst(quantity, price, gst_rate)
+
+    record = {
+        "Record_ID": record_id_counter, "Invoice_No": invoice_number_counter,
+        "Customer_Name": customer_name, "Item_Name": item_name,
+        "Quantity": quantity, "Price": price, "GST_Rate": gst_rate,
+        "Taxable_Value": taxable_value, "CGST": cgst, "SGST": sgst,
+        "Total_GST": total_gst, "Grand_Total": grand_total
+    }
+    records.append(record)
+
+    print("\nRecord added successfully.")
+    print("Invoice Number :", invoice_number_counter)
+    print("Taxable Value  :", round(taxable_value, 2))
+    print("Total GST      :", round(total_gst, 2))
+    print("Grand Total    :", round(grand_total, 2))
+
+    record_id_counter += 1
+    invoice_number_counter += 1
+
+def add_data():
+    global record_id_counter
+
+    print("\n" + "=" * 60)
+    print("                     ADD DATA")
+    print("=" * 60)
+
+    if len(records) == 0:
+        print("No records are available. Please add a record first or import the CSV file.")
+        return
+
+    invoice_no = int(input("Enter existing invoice number: "))
+    found = False
+    customer_name = ""
+
+    for record in records:
+        if record["Invoice_No"] == invoice_no:
+            found = True
+            customer_name = record["Customer_Name"]
+            break
+
+    if not found:
+        print("Invoice number not found.")
+        return
+
+    print("\nCustomer Name :", customer_name)
+    print("Adding another item to Invoice :", invoice_no)
+
+    item_name = input("Enter new item name: ")
+    quantity = int(input("Enter quantity: "))
+    price = float(input("Enter price per item: "))
+    gst_rate = float(input("Enter GST rate (%): "))
+
+    taxable_value, cgst, sgst, total_gst, grand_total = calculate_gst(quantity, price, gst_rate)
+
+    new_record = {
+        "Record_ID": record_id_counter, "Invoice_No": invoice_no,
+        "Customer_Name": customer_name, "Item_Name": item_name,
+        "Quantity": quantity, "Price": price, "GST_Rate": gst_rate,
+        "Taxable_Value": taxable_value, "CGST": cgst, "SGST": sgst,
+        "Total_GST": total_gst, "Grand_Total": grand_total
+    }
+    records.append(new_record)
+    print("\nNew data added successfully.")
+    print("Record ID  :", record_id_counter)
+    print("Invoice No :", invoice_no)
+    print("Item       :", item_name)
+    print("Grand Total:", round(grand_total, 2))
+
+    record_id_counter += 1
+
+def show_invoice_items(invoice_no):
+    print("\nItems under Invoice Number:", invoice_no)
+    print("-" * 60)
+    print("Record ID       Item Name")
+    print("-" * 60)
+
+    found = False
+    for record in records:
+        if record["Invoice_No"] == invoice_no:
+            print(str(record["Record_ID"]).ljust(16), record["Item_Name"])
+            found = True
+
+    print("-" * 60)
+    return found
+
+
+def update_record():
+    print("\n" + "=" * 60)
+    print("                   UPDATE RECORD")
+    print("=" * 60)
+
+    if len(records) == 0:
+        print("No records available for updating.")
+        return
+
+    invoice_no = int(input("Enter Invoice Number to update: "))
+    if not show_invoice_items(invoice_no):
+        print("Invoice number not found.")
+        return
+
+    record_id = int(input("Enter Record ID of the item you want to update: "))
+    found_record = False
+
+    for record in records:
+        if record["Invoice_No"] == invoice_no and record["Record_ID"] == record_id:
+            found_record = True
+            print("\nCurrent Record:")
+            display_one_record(record)
+
+            print("\nEnter new details.")
+            customer_name = input("Enter new customer name: ")
+            item_name = input("Enter new item name: ")
+            quantity = int(input("Enter new quantity: "))
+            price = float(input("Enter new price per item: "))
+            gst_rate = float(input("Enter new GST rate (%): "))
+
+            taxable_value, cgst, sgst, total_gst, grand_total = calculate_gst(quantity, price, gst_rate)
+
+            record["Customer_Name"] = customer_name
+            record["Item_Name"] = item_name
+            record["Quantity"] = quantity
+            record["Price"] = price
+            record["GST_Rate"] = gst_rate
+            record["Taxable_Value"] = taxable_value
+            record["CGST"] = cgst
+            record["SGST"] = sgst
+            record["Total_GST"] = total_gst
+            record["Grand_Total"] = grand_total
+
+            print("\nRecord updated successfully.\nUpdated Record:")
+            display_one_record(record)
+            break
+
+    if not found_record:
+        print("The Record ID does not belong to this Invoice Number.")
+
+
+def delete_record():
+    print("\n" + "=" * 60)
+    print("                   DELETE RECORD")
+    print("=" * 60)
+
+    if len(records) == 0:
+        print("No records available.")
+        return
+
+    invoice_no = int(input("Enter Invoice Number to delete from: "))
+    if not show_invoice_items(invoice_no):
+        print("Invoice number not found.")
+        return
+
+    record_id = int(input("Enter Record ID of the item you want to delete: "))
+    found_record = False
+
+    for record in records:
+        if record["Invoice_No"] == invoice_no and record["Record_ID"] == record_id:
+            found_record = True
+            print("\nRecord selected for deletion:")
+            display_one_record(record)
+
+            choice = input("Do you really want to delete this record? (Y/N): ")
+            if choice.upper() == "Y":
+                records.remove(record)
+                print("\nRecord deleted successfully.")
+            else:
+                print("\nDeletion cancelled.")
+            break
+
+    if not found_record:
+        print("The Record ID does not belong to this Invoice Number.")
+
+
+def display_all_records():
+    print("\n" + "=" * 70)
+    print("                     ALL RECORDS")
+    print("=" * 70)
+
+    if len(records) == 0:
+        print("No GST records available.")
+        return
+
+    for record in records:
+        display_one_record(record)
+
+
+def search_by_invoice():
+    print("\n" + "=" * 60)
+    print("                SEARCH BY INVOICE NUMBER")
+    print("=" * 60)
+
+    if len(records) == 0:
+        print("No records available.")
+        return
+
+    invoice_no = int(input("Enter Invoice Number: "))
+    found = False
+    total_amount = 0
+    total_gst = 0
+
+    for record in records:
+        if record["Invoice_No"] == invoice_no:
+            display_one_record(record)
+            total_amount += record["Grand_Total"]
+            total_gst += record["Total_GST"]
+            found = True
+
+    if found:
+        print("\nInvoice Summary")
+        print("Total GST for Invoice   :", round(total_gst, 2))
+        print("Total Invoice Amount    :", round(total_amount, 2))
+    else:
+        print("Invoice Number not found.")
+
+
+def search_by_customer():
+    print("\n" + "=" * 60)
+    print("                  SEARCH BY CUSTOMER")
+    print("=" * 60)
+
+    customer_name = input("Enter customer name: ")
+    found = False
+
+    for record in records:
+        if customer_name.lower() in record["Customer_Name"].lower():
+            display_one_record(record)
+            found = True
+
+    if not found:
+        print("No records found for this customer.")
+
+
+def display_summary():
+    print("\n" + "=" * 70)
+    print("                      GST SUMMARY")
+    print("=" * 70)
+
+    if len(records) == 0:
+        print("No records available.")
+        return
+
+    total_taxable = 0
+    total_cgst = 0
+    total_sgst = 0
+    total_gst = 0
+    total_amount = 0
+    invoice_list = []
+
+    for record in records:
+        total_taxable += record["Taxable_Value"]
+        total_cgst += record["CGST"]
+        total_sgst += record["SGST"]
+        total_gst += record["Total_GST"]
+        total_amount += record["Grand_Total"]
+        if record["Invoice_No"] not in invoice_list:
+            invoice_list.append(record["Invoice_No"])
+
+    print("Number of Records       :", len(records))
+    print("Number of Invoices      :", len(invoice_list))
+    print("Total Taxable Value     :", round(total_taxable, 2))
+    print("Total CGST              :", round(total_cgst, 2))
+    print("Total SGST              :", round(total_sgst, 2))
+    print("Total GST               :", round(total_gst, 2))
+    print("Total Invoice Amount    :", round(total_amount, 2))
+    print("=" * 70)
+
+
+def display_using_pandas():
+    print("\n" + "=" * 70)
+    print("                  PANDAS DATA DISPLAY")
+    print("=" * 70)
+
+    if len(records) == 0:
+        print("No records available.")
+        return
+
+    df = pd.DataFrame(records)
+    print("\nComplete DataFrame:\n", df)
+    #print("\nColumn Names:\n", list(df.columns))
+    print("\nFirst Records using head():\n", df.head())
+
+
+def customer_wise_total():
+    print("\n" + "=" * 70)
+    print("                  CUSTOMER-WISE TOTAL")
+    print("=" * 70)
+
+    if len(records) == 0:
+        print("No records available.")
+        return
+
+    customer_totals = {}
+    for record in records:
+        customer = record["Customer_Name"]
+        amount = record["Grand_Total"]
+        if customer in customer_totals:
+            customer_totals[customer] += amount
+        else:
+            customer_totals[customer] = amount
+
+    print("\nCustomer Name                  Total Amount")
+    print("-" * 55)
+    for customer in customer_totals:
+        print(customer.ljust(30), round(customer_totals[customer], 2))
+
+
+def show_bar_graph():
+    print("\n" + "=" * 70)
+    print("                   GST BAR GRAPH")
+    print("=" * 70)
+
+    if len(records) == 0:
+        print("No records available for graph.")
+        return
+
+    customer_totals = {}
+    for record in records:
+        customer = record["Customer_Name"]
+        amount = record["Grand_Total"]
+        if customer in customer_totals:
+            customer_totals[customer] += amount
+        else:
+            customer_totals[customer] = amount
+
+    customers = list(customer_totals.keys())
+    amounts = list(customer_totals.values())
+
+    plt.bar(customers, amounts, color = "red")
+    plt.xlabel("Customer Name")
+    plt.ylabel("Total Amount")
+    plt.title("Customer-Wise GST Invoice Amount")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    plt.show()
+
+def show_pie_chart():
+    print("\n" + "=" * 70)
+    print("                   GST PIE CHART")
+    print("=" * 70)
+
+    if len(records) == 0:
+        print("No records available for graph.")
+        return
+
+    customer_totals = {}
+    for record in records:
+        customer = record["Customer_Name"]
+        amount = record["Grand_Total"]
+        if customer in customer_totals:
+            customer_totals[customer] += amount
+        else:
+            customer_totals[customer] = amount
+
+    customers = list(customer_totals.keys())
+    amounts = list(customer_totals.values())
+
+    plt.pie(amounts, labels=customers, autopct='%1.1f%%', startangle=140, colors=plt.cm.Paired.colors)
+    plt.title("Customer-Wise Grand Total Share")
+    plt.tight_layout()
+    plt.show()
+
+def show_line_chart():
+    print("\n" + "=" * 70)
+    print("                   GST LINE CHART")
+    print("=" * 70)
+
+    if len(records) == 0:
+        print("No records available for graph.")
+        return
+
+    customer_totals = {}
+    for record in records:
+        customer = record["Customer_Name"]
+        amount = record["Grand_Total"]
+        if customer in customer_totals:
+            customer_totals[customer] += amount
+        else:
+            customer_totals[customer] = amount
+
+    customers = list(customer_totals.keys())
+    amounts = list(customer_totals.values())
+
+    plt.plot(customers, amounts, marker='o', color="red")
+    plt.xlabel("Customer Name")
+    plt.ylabel("Total Amount")
+    plt.title("Customer-Wise GST Invoice Amount")
+    plt.xticks(rotation=45)
+    plt.grid(True)
+    plt.tight_layout()
+    plt.show()
+
+def display_menu():
+    while True:
+        print("\n" + "=" * 70)
+        print("                    DISPLAY MENU")
+        print("=" * 70)
+        print("1. Display All Records")
+        print("2. Search by Invoice Number")
+        print("3. Search by Customer")
+        print("4. GST Summary")
+        print("5. Display using Pandas")
+        print("6. Customer-Wise Total")
+        print("7. Show Bar Graph")
+        print("8. Show Pie Chart")
+        print("9. Show Line Chart")
+        print("10. Back to Main Menu")
+        print("=" * 70)
+
+        choice = input("Enter your choice: ")
+        if choice == "1":
+            display_all_records()
+        elif choice == "2":
+            search_by_invoice()
+        elif choice == "3":
+            search_by_customer()
+        elif choice == "4":
+            display_summary()
+        elif choice == "5":
+            display_using_pandas()
+        elif choice == "6":
+            customer_wise_total()
+        elif choice == "7":
+            show_bar_graph()
+        elif choice == "8":
+            show_pie_chart()
+        elif choice == "9":
+            show_line_chart()
+        elif choice == "10":
+            break
+        else:
+            print("Invalid choice. Please try again.")
+
+
+def main_menu():
+    # Load existing CSV records automatically when the program starts.
+    load_from_csv()
+
+    while True:
+        display_title()
+        print("\nMAIN MENU")
+        print("-" * 40)
+        print("1. Add Record")
+        print("2. Update Record")
+        print("3. Add Data")
+        print("4. Delete Record")
+        print("5. Display / Reports")
+        print("6. Exit")
+        print("-" * 40)
+
+        choice = input("Enter your choice: ")
+        if choice == "1":
+            add_record()
+        elif choice == "2":
+            update_record()
+        elif choice == "3":
+            add_data()
+        elif choice == "4":
+            delete_record()
+        elif choice == "5":
+            display_menu()
+        elif choice == "6":
+            print("\n" + "=" * 70)
+            print("Thank you for using GST Handling System.")
+            print("=" * 70)
+            break
+        else:
+            print("\nInvalid choice. Please enter a number from 1 to 6.")
+
+
+main_menu()
